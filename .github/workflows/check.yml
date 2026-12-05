@@ -1,0 +1,175 @@
+# Automated checks on every pull request that touches the list.
+# They catch mistakes, not malice: a first submission is still read by hand.
+name: check
+
+on:
+  pull_request:
+    paths:
+      - mods.json
+      - blocked.json
+  # On main, and by hand, only the JSON check runs: nothing counts as changed.
+  push:
+    branches: [main]
+    paths:
+      - mods.json
+      - blocked.json
+  workflow_dispatch:
+
+# Read-only: the checks never write to this repository.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the JSON files
+        id: json
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          APP = "wonderdraft"
+          ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
+          REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
+          DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+          MOD_FIELDS = ["app", "id", "name", "author", "description", "repo", "listed"]
+          BLOCK_FIELDS = ["app", "id", "repo", "versions", "reason", "date"]
+          BLOCK_OPTIONAL = ["hashes"]
+          HASH = re.compile(r"^sha256:[0-9a-f]{64}$")
+          problems = []
+
+          def repo_ok(r):
+              # GitHub names may hold dots, but "." and ".." are not repositories.
+              return isinstance(r, str) and bool(REPO.match(r)) and r.split("/", 1)[1] not in (".", "..")
+
+          def load(text, name, key):
+              try:
+                  data = json.loads(text)
+              except ValueError as e:
+                  problems.append(f"{name}: not valid JSON ({e})")
+                  return []
+              if not isinstance(data, dict) or data.get("format") != 1 or set(data) != {"format", key}:
+                  problems.append(f'{name}: must be {{"format": 1, "{key}": [...]}}')
+                  return []
+              if not isinstance(data[key], list):
+                  problems.append(f"{name}: {key} must be a list")
+                  return []
+              return data[key]
+
+          def base(name, key):
+              shown = subprocess.run(["git", "show", f"{os.environ['BASE_SHA']}:{name}"],
+                                     capture_output=True, text=True)
+              if shown.returncode != 0:
+                  return []
+              return json.loads(shown.stdout).get(key, [])
+
+          def fields_ok(e, fields, optional=()):
+              return isinstance(e, dict) and set(fields) <= set(e) <= set(fields) | set(optional)
+
+          def check_entries(name, entries, fields, optional=()):
+              keys = []
+              for i, e in enumerate(entries):
+                  where = f"{name} entry {i + 1}"
+                  if not fields_ok(e, fields, optional):
+                      extra = f" (optional: {', '.join(optional)})" if optional else ""
+                      problems.append(f"{where}: fields must be exactly {', '.join(fields)}{extra}")
+                      continue
+                  if e["app"] != APP:
+                      problems.append(f"{where}: app must be {APP!r} (no other app is supported yet)")
+                  if not isinstance(e["id"], str) or not ID.match(e["id"]):
+                      problems.append(f"{where}: id must match {ID.pattern}")
+                  keys.append((str(e["app"]), str(e["id"])))
+              if keys != sorted(keys):
+                  problems.append(f"{name}: entries must be sorted by app, then id")
+              dupes = sorted({k for k in keys if keys.count(k) > 1})
+              for app, id_ in dupes:
+                  problems.append(f"{name}: id {id_!r} appears more than once for {app}")
+
+          mods = load(open("mods.json", encoding="utf-8").read(), "mods.json", "mods")
+          blocked = load(open("blocked.json", encoding="utf-8").read(), "blocked.json", "blocked")
+          check_entries("mods.json", mods, MOD_FIELDS)
+          check_entries("blocked.json", blocked, BLOCK_FIELDS, BLOCK_OPTIONAL)
+
+          for i, e in enumerate(mods):
+              if not isinstance(e, dict) or set(e) != set(MOD_FIELDS):
+                  continue
+              where = f"mods.json entry {i + 1} ({e.get('id')})"
+              for f in ("name", "author", "description"):
+                  if not isinstance(e[f], str) or not e[f].strip() or len(e[f]) > 200:
+                      problems.append(f"{where}: {f} must be 1 to 200 characters")
+              if not repo_ok(e["repo"]):
+                  problems.append(f"{where}: repo must be owner/name on GitHub")
+              if not isinstance(e["listed"], str) or not DATE.match(e["listed"]):
+                  problems.append(f"{where}: listed must be a YYYY-MM-DD date")
+
+          for i, e in enumerate(blocked):
+              if not fields_ok(e, BLOCK_FIELDS, BLOCK_OPTIONAL):
+                  continue
+              where = f"blocked.json entry {i + 1} ({e.get('id')})"
+              if e["repo"] != "*" and not repo_ok(e["repo"]):
+                  problems.append(f'{where}: repo must be owner/name or "*"')
+              v = e["versions"]
+              if v != "*" and not (isinstance(v, list) and v and all(isinstance(x, str) and x for x in v)):
+                  problems.append(f'{where}: versions must be "*" or a list of versions')
+              # Optional: the package hashes `cartouche validate` prints for the
+              # extracted release. They are how a hand-installed copy is caught.
+              h = e.get("hashes", [])
+              if not (isinstance(h, list) and all(isinstance(x, str) and HASH.fullmatch(x) for x in h)):
+                  problems.append(f"{where}: hashes must be a list of {HASH.pattern} strings")
+              elif "hashes" in e and not h:
+                  problems.append(f"{where}: hashes, when present, must list at least one hash")
+              if not isinstance(e["reason"], str) or not e["reason"].strip():
+                  problems.append(f"{where}: reason must not be empty")
+              if not isinstance(e["date"], str) or not DATE.match(e["date"]):
+                  problems.append(f"{where}: date must be a YYYY-MM-DD date")
+
+          if problems:
+              print("\n".join(problems))
+              sys.exit(1)
+
+          # Entries added or changed by this pull request get the release check.
+          before = {(e.get("app"), e.get("id")): e for e in base("mods.json", "mods")}
+          changed = [e for e in mods if before.get((e["app"], e["id"])) != e]
+          with open("changed.txt", "w", encoding="utf-8") as out:
+              for e in changed:
+                  out.write(f"{e['repo']} {e['id']}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"changed={len(changed)}\n")
+          print(f"JSON ok; {len(changed)} added or changed entries to check")
+          PY
+
+      - name: Download cartouche
+        if: steps.json.outputs.changed != '0'
+        env:
+          # A pinned release and its SHA-256 (from that release's SHA256SUMS).
+          # Change both together; never point at releases/latest.
+          CARTOUCHE_VERSION: "1.0.0"
+          CARTOUCHE_SHA256: "<SHA-256 of cartouche-linux-x64 1.0.0>"
+        run: |
+          curl --fail --location --silent --show-error \
+            --output cartouche \
+            "https://github.com/thekannen/cartouche/releases/download/v${CARTOUCHE_VERSION}/cartouche-linux-x64"
+          echo "${CARTOUCHE_SHA256}  cartouche" | sha256sum --check --strict
+          chmod +x cartouche
+
+      - name: Check each added or changed mod's release
+        if: steps.json.outputs.changed != '0'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          status=0
+          # repo and id were checked against strict patterns in the step above.
+          while read -r repo id; do
+            echo "::group::$id ($repo)"
+            ./cartouche check-listing "$repo" --id "$id" || status=1
+            echo "::endgroup::"
+          done < changed.txt
+          exit $status
