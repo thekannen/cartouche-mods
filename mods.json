@@ -1,4 +1,14 @@
 {
   "format": 1,
-  "mods": []
+  "mods": [
+    {
+      "app": "wonderdraft",
+      "id": "uvtt-export",
+      "name": "UVTT Export",
+      "author": "thekannen",
+      "description": "Adds Universal VTT (.dd2vtt) to Wonderdraft's Export window, with the grid scale set so maps line up in virtual tabletops.",
+      "repo": "thekannen/uvtt-export",
+      "listed": "2026-12-04"
+    }
+  ]
 }
