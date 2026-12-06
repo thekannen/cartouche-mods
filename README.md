@@ -22,9 +22,9 @@ mods at your own risk, and read [TERMS.md](TERMS.md).
 
 ## Submitting a mod
 
-Submissions open with the release of Cartouche 1.0.0. Until then the list
-is empty, and a pull request that adds a mod can't pass its automated
-checks yet.
+Submissions are open. Add your mod with a pull request; [Submit a mod to
+the community list](https://knownframe.com/cartouche/docs/submit-a-mod/)
+walks through it step by step.
 
 1. **Publish the mod** in a public GitHub repository with an open-source
    licence and a README that covers what [RULES.md](RULES.md) asks it to
