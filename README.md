@@ -48,7 +48,8 @@ walks through it step by step.
    }
    ```
 
-   Tick every box in the pull request's checklist.
+   Tick every box in the pull request's checklist that applies. Tick the
+   companion box only if your mod has a companion program.
 4. **Automated checks** run on the pull request: the JSON is valid and
    sorted, the id is unique and matches the release's `mod.json`, the
    repository has an open-source licence and a README, and the release ZIP
@@ -163,6 +164,13 @@ on VirusTotal **by its SHA-256 only**. It never uploads a file.
   maintainer decides.
 - **The job only adds.** It never removes an approval. To take a companion
   away, block it.
+- **Malformed file.** If `companions.json` is malformed (for example, a
+  maintainer entry without a note), the job stops without writing anything
+  and opens a `companion-malformed` issue. No approvals happen until it is
+  fixed.
+
+Approval means VirusTotal found nothing on that hash. It does not mean anyone
+reviewed the program.
 
 Each `companions.json` entry has `app`, `repo`, `sha256` (`sha256:` and 64
 lower-case hex digits), `date` (`YYYY-MM-DD`), `by` (`"virustotal"` or
