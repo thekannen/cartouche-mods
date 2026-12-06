@@ -30,7 +30,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python3 tools/stats.py mods.json > "$RUNNER_TEMP/stats.json"
+          # Yesterday's file, if any: a repo that can't be read keeps its numbers.
+          if git fetch -q --depth=1 origin stats 2>/dev/null; then
+            git show FETCH_HEAD:stats.json > "$RUNNER_TEMP/previous.json" || echo '{}' > "$RUNNER_TEMP/previous.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/previous.json"
+          fi
+          python3 tools/stats.py mods.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/stats.json"
           python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["format"] == 1' "$RUNNER_TEMP/stats.json"
           cat "$RUNNER_TEMP/stats.json"
 

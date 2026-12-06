@@ -74,10 +74,49 @@ class Collect(unittest.TestCase):
         out = stats.collect(self.MODS, get, now="t")
         self.assertNotIn("a-mod", out["mods"])
         self.assertIn("b-mod", out["mods"])
+        self.assertEqual(out["failed"], 1)
+
+    def test_a_failing_repo_keeps_yesterdays_numbers(self):
+        get, _ = self.fake(failing=("owner/a",))
+        previous = {"format": 1, "mods": {"a-mod": {"stars": 9, "downloads": 99}}}
+        out = stats.collect(self.MODS, get, now="t", previous=previous)
+        self.assertEqual(out["mods"]["a-mod"], {"stars": 9, "downloads": 99})
+        self.assertEqual(out["failed"], 1)
+
+    def test_bad_ids_are_skipped(self):
+        get, calls = self.fake()
+        mods = {"mods": [{"app": "wonderdraft", "id": "::error::x", "repo": "owner/a"}]}
+        out = stats.collect(mods, get, now="t")
+        self.assertEqual(out["mods"], {})
+        self.assertEqual(calls, [])
+
+    def test_a_malformed_release_fails_only_that_repo(self):
+        def get(path):
+            if "/releases" in path:
+                if "owner/a" in path:
+                    return [{"assets": [{"name": "x.zip", "download_count": None}]}]
+                return []
+            return {"stargazers_count": 1}
+
+        out = stats.collect(self.MODS, get, now="t")
+        self.assertIn("a-mod", out["mods"])
+        self.assertEqual(out["mods"]["a-mod"]["downloads"], 0)
+        self.assertIn("b-mod", out["mods"])
 
     def test_output_is_json(self):
         get, _ = self.fake()
         json.loads(json.dumps(stats.collect(self.MODS, get, now="t")))
+
+
+class Publish(unittest.TestCase):
+    def test_refuses_when_every_repo_failed(self):
+        self.assertFalse(stats.worth_publishing({"mods": {}, "failed": 2, "tried": 2}))
+
+    def test_publishes_when_some_repos_read(self):
+        self.assertTrue(stats.worth_publishing({"mods": {"a": {}}, "failed": 1, "tried": 2}))
+
+    def test_publishes_an_empty_list(self):
+        self.assertTrue(stats.worth_publishing({"mods": {}, "failed": 0, "tried": 0}))
 
 
 if __name__ == "__main__":
