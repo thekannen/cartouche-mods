@@ -1,0 +1,55 @@
+# Once a day: each listed mod's GitHub stars and release downloads, written
+# to stats.json on the `stats` branch, which Cartouche's Browse page reads.
+# The branch holds one commit, replaced each run; main is never written.
+name: stats
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+# Write access only to push the `stats` branch.
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Test the stats script
+        run: python3 -m unittest tools/test_stats.py
+
+      - name: Count stars and downloads
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Yesterday's file, if any: a repo that can't be read keeps its numbers.
+          if git fetch -q --depth=1 origin stats 2>/dev/null; then
+            git show FETCH_HEAD:stats.json > "$RUNNER_TEMP/previous.json" || echo '{}' > "$RUNNER_TEMP/previous.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/previous.json"
+          fi
+          python3 tools/stats.py mods.json "$RUNNER_TEMP/previous.json" > "$RUNNER_TEMP/stats.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["format"] == 1' "$RUNNER_TEMP/stats.json"
+          cat "$RUNNER_TEMP/stats.json"
+
+      # An orphan branch in the checkout (whose stored token can push), with
+      # stats.json as its only file.
+      - name: Publish to the stats branch
+        run: |
+          git checkout -q --orphan stats
+          git rm -q -rf --cached .
+          git clean -q -fdx
+          cp "$RUNNER_TEMP/stats.json" stats.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats.json
+          git commit -q -m "Stats for $(date -u +%Y-%m-%d)"
+          git push -q --force origin HEAD:refs/heads/stats
