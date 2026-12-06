@@ -1,0 +1,115 @@
+# Every hour: approve the companion programs that listed mods declare.
+# Each listed mod's latest release names a companion (a download and its
+# SHA-256). A hash VirusTotal knows and no engine flags is added to
+# companions.json on the `companions` branch, which Cartouche reads; a flagged
+# one opens an issue instead. The job only adds entries and never rewrites
+# the branch's history. main is never written.
+name: companions
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+# contents: push the `companions` branch. issues: report flagged companions.
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: companions
+  cancel-in-progress: false
+
+jobs:
+  companions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Test the companions script
+        run: python3 -m unittest tools/test_companions.py
+
+      # companions.json lives on its own branch, checked out beside main.
+      # The branch is created (as an orphan) only when it does not exist yet.
+      - name: Check out the companions branch
+        run: |
+          if git fetch -q origin companions:refs/remotes/origin/companions 2>/dev/null; then
+            git worktree add -q -B companions "$RUNNER_TEMP/data" origin/companions
+          else
+            git worktree add -q --detach "$RUNNER_TEMP/data"
+            cd "$RUNNER_TEMP/data"
+            git checkout -q --orphan companions
+            git rm -q -rf --cached . > /dev/null
+            git clean -q -fdx
+            printf '{"format": 1, "approved": []}\n' > companions.json
+            git add companions.json
+            git -c user.name="github-actions[bot]" \
+                -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+                commit -q -m "Start companions.json"
+            git push -q origin HEAD:refs/heads/companions
+          fi
+
+      - name: Approve companions
+        id: approve
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          if [ -z "$VIRUSTOTAL_API_KEY" ]; then
+            echo "::error::The VIRUSTOTAL_API_KEY secret is empty or missing; nothing was approved."
+            exit 1
+          fi
+          status=0
+          python3 tools/companions.py mods.json blocked.json \
+            "$RUNNER_TEMP/data/companions.json" "$RUNNER_TEMP/flagged.json" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          # 2 means companions.json is malformed: the next step reports it.
+          if [ "$status" != 0 ] && [ "$status" != 2 ]; then
+            exit "$status"
+          fi
+
+      - name: Report a malformed companions.json
+        if: steps.approve.outputs.status == '2'
+        run: |
+          title="companions.json is malformed"
+          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "$title" --state all --json title \
+            | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+          if [ "$found" = 0 ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body \
+              "The companions workflow found that companions.json on the \`companions\` branch does not pass validation, so it wrote nothing. Fix the file, then run the workflow again. The run log lists the problems: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi
+          exit 1
+
+      - name: Publish companions.json
+        if: steps.approve.outputs.status == '0'
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          if [ -n "$(git status --porcelain companions.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add companions.json
+            git commit -q -m "Approve companions ($(date -u +%Y-%m-%d))"
+            git push -q origin HEAD:refs/heads/companions
+          else
+            echo "companions.json unchanged"
+          fi
+
+      # One issue per flagged hash, unless an open or closed one already has
+      # that title.
+      - name: Open issues for flagged companions
+        if: steps.approve.outputs.status == '0'
+        run: |
+          jq -c '.[]' "$RUNNER_TEMP/flagged.json" | while read -r item; do
+            repo=$(jq -r '.repo' <<< "$item")
+            sha=$(jq -r '.sha256' <<< "$item")
+            download=$(jq -r '.download' <<< "$item")
+            title=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import companions; print(companions.issue_title(sys.argv[1], sys.argv[2]))' "$repo" "$sha")
+            found=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "$title" --state all --json title \
+              | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+            if [ "$found" = 0 ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body \
+                "VirusTotal flags the companion declared by \`$repo\`: \`$sha\` (download: \`$download\`). It was not approved. If it is already approved, review it and add a blocked.json entry with this hash if it should go."
+            fi
+          done
