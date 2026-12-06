@@ -3,6 +3,15 @@
   "mods": [
     {
       "app": "wonderdraft",
+      "id": "advanced-layers",
+      "name": "Advanced Layers",
+      "author": "thekannen",
+      "description": "Puts paths on Wonderdraft's symbol layers, saves which layers are visible as presets, and exports with a preset.",
+      "repo": "thekannen/advanced-layers",
+      "listed": "2026-12-06"
+    },
+    {
+      "app": "wonderdraft",
       "id": "uvtt-export",
       "name": "UVTT Export",
       "author": "thekannen",
