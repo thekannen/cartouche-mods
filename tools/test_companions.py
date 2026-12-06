@@ -83,6 +83,18 @@ class Verdict(unittest.TestCase):
         suspicious = {"data": {"attributes": {"last_analysis_stats": {"malicious": 0, "suspicious": 1}}}}
         self.assertEqual(companions.verdict(suspicious), "flagged")
 
+    def test_a_file_not_yet_scanned_is_unknown_not_clean(self):
+        def report(stats):
+            return {"data": {"attributes": {"last_analysis_stats": stats}}}
+
+        self.assertEqual(companions.verdict(report({})), "unknown")
+        zeros = {"malicious": 0, "suspicious": 0, "harmless": 0, "undetected": 0,
+                 "type-unsupported": 70, "timeout": 3}
+        self.assertEqual(companions.verdict(report(zeros)), "unknown")
+        self.assertEqual(companions.verdict(report({"undetected": 5})), "clean")
+        self.assertEqual(companions.verdict(report({"malicious": 1})), "flagged")
+        self.assertEqual(companions.verdict({"data": {"attributes": {}}}), "unknown")
+
 
 class Run(unittest.TestCase):
     def test_clean_hash_is_approved(self):

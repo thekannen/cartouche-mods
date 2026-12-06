@@ -57,13 +57,18 @@ def latest_companion(repo, fetch):
 
 
 def verdict(report):
-    """"unknown" (VirusTotal has no such file), "flagged" or "clean"."""
+    """"unknown" (VirusTotal has no such file, or has not scanned it yet),
+    "flagged" or "clean". Clean needs at least one engine to have looked at
+    the file and found nothing: empty or all-zero stats are not a result."""
     if report is None:
         return "unknown"
-    stats = report["data"]["attributes"]["last_analysis_stats"]
+    attributes = (report.get("data") or {}).get("attributes") or {}
+    stats = attributes.get("last_analysis_stats") or {}
     if int(stats.get("malicious", 0)) + int(stats.get("suspicious", 0)) > 0:
         return "flagged"
-    return "clean"
+    if int(stats.get("harmless", 0)) + int(stats.get("undetected", 0)) > 0:
+        return "clean"
+    return "unknown"
 
 
 def validate(doc):
