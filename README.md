@@ -53,13 +53,43 @@ walks through it step by step.
    sorted, the id is unique and matches the release's `mod.json`, the
    repository has an open-source licence and a README, and the release ZIP
    matches its `sha256`, passes Cartouche's package checks and bundles no
-   programs or native libraries. They catch mistakes, not malice.
+   programs or native libraries. They catch mistakes, not malice. If the
+   release declares a companion program, the check also posts a VirusTotal
+   report link for it (see "Companion programs" below).
 5. **First review.** The mod's code at that release is read against
    [RULES.md](RULES.md) before the pull request is merged. After that, new
    releases reach users without another review; you only need a pull
    request to change the entry itself.
 
 Moving a mod to a different repository counts as a new submission.
+
+### A companion program
+
+A mod may declare one companion program, such as a helper that runs next to
+Wonderdraft. [RULES.md](RULES.md) (rule 2) says what it must be: open source,
+published in the same repository's release, never run by Cartouche or the
+mod, and never downloading or updating itself or other programs.
+
+1. Add a `companion` object to the release's `mod.json`, next to `download`
+   and `sha256`:
+
+   ```json
+   "companion": {
+     "download": "https://github.com/<repo>/releases/download/<tag>/<file>.zip",
+     "sha256": "<64 hex digits>",
+     "platform": "windows-x64"
+   }
+   ```
+
+2. Upload the companion's file to [VirusTotal](https://www.virustotal.com)
+   before you submit. The website needs no account.
+3. Tick the companion box in the pull request's checklist. The check
+   downloads the companion, verifies its hash and posts the VirusTotal report
+   link for it. It also says whether the file has a GitHub build attestation
+   from your repository. That is information only; it is not required.
+
+Users get the companion only after the list has approved its hash (see below).
+Until then Cartouche installs the mod alone and says the companion is waiting.
 
 ## The badge
 
@@ -115,6 +145,47 @@ exist, so the real mod is not blocked by name:
  "hashes": ["sha256:<64 lower-case hex digits>"],
  "reason": "A copy of some-mod that sends map files away.", "date": "YYYY-MM-DD"}
 ```
+
+## Companion programs (maintainers)
+
+A scheduled job (`.github/workflows/companions.yml`) runs every hour. For each
+listed mod it reads the latest release's `mod.json` and looks the companion up
+on VirusTotal **by its SHA-256 only**. It never uploads a file.
+
+- **Approved.** If VirusTotal has scanned the hash and no engine flags it
+  (malicious or suspicious), the job adds an entry to `companions.json` on the
+  `companions` branch. Cartouche installs a companion only when its hash is in
+  that file.
+- **Unknown.** A hash VirusTotal has not seen waits. The author uploads the
+  file to VirusTotal, and the next run picks it up.
+- **Flagged.** A flagged hash is not approved. The job opens an issue labelled
+  `companion-flagged`, once per hash. It blocks nothing by itself; the
+  maintainer decides.
+- **The job only adds.** It never removes an approval. To take a companion
+  away, block it.
+
+Each `companions.json` entry has `app`, `repo`, `sha256` (`sha256:` and 64
+lower-case hex digits), `date` (`YYYY-MM-DD`), `by` (`"virustotal"` or
+`"maintainer"`) and, for a maintainer entry, a `note`.
+
+**Approving a false positive by hand.** After looking into the detection,
+commit an entry to `companions.json` on the `companions` branch (not `main`)
+with `"by": "maintainer"` and a non-empty `note` saying why:
+
+```json
+{"app": "wonderdraft", "repo": "someone/some-mod",
+ "sha256": "sha256:<64 lower-case hex digits>", "date": "YYYY-MM-DD",
+ "by": "maintainer", "note": "Flagged by one engine; checked the source and the build."}
+```
+
+The job never removes a maintainer entry. A maintainer entry without a note
+is rejected as malformed.
+
+**Blocking a companion.** Add an entry to `blocked.json` and put the
+companion's `sha256:` hash in `hashes`. Cartouche matches `hashes` against
+companions as well as mod folders, and deletes a blocked companion's folder.
+The job skips any hash that appears in `blocked.json`. Blocking a mod also
+covers its companion.
 
 ## Reporting
 

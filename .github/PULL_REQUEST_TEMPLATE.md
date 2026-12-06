@@ -10,3 +10,5 @@ id, and tick every box below. Changing an entry: say what changed and why.
 - [ ] I have the rights to everything it ships.
 - [ ] I accept TERMS.md and that I am responsible for this mod.
 - [ ] It follows Wonderdraft's EULA and works only with a licensed copy.
+- [ ] My mod has a companion program, and I uploaded it to VirusTotal
+      (virustotal.com, no account needed). Leave this unticked if it has none.

@@ -10,7 +10,12 @@ TERMS.md).
 2. **Readable code only.** No obfuscated or minified scripts. No bundled
    programs or native libraries (`.exe`, `.dll`, `.so`, `.dylib`, `.gdnlib`,
    `.gdns`, `.pck`, `.jar`). The mod does not download, install or update its
-   own code while it runs.
+   own code while it runs. One exception: a mod may declare one companion
+   program, a separate program that is not part of the mod ZIP. It must be
+   open source and published in the same repository's release, with its
+   SHA-256 pinned in that release's `mod.json`. Cartouche and the mod never
+   run it. It must not download, install or update itself or other programs;
+   it updates only as new releases. Rules 3 and 6 apply to it too.
 3. **Disclosure.** The README says what network services the mod uses and
    why, any account it needs, and any files it touches outside its own data
    folder.
