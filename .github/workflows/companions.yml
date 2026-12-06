@@ -79,11 +79,11 @@ jobs:
         run: |
           title="companions.json is malformed"
           label="companion-malformed"
-          gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color B60205             --description "companions.json failed validation"
+          gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color B60205 \n            --description "companions.json failed validation"
           # Dedupe by label and exact title, not by search.
-          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title             | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
+          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title \n            | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
           if [ "$found" = 0 ]; then
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body               "The companions workflow found that companions.json on the \`companions\` branch does not pass validation, so it wrote nothing. Fix the file, then run the workflow again. The run log lists the problems: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body \n              "The companions workflow found that companions.json on the \`companions\` branch does not pass validation, so it wrote nothing. Fix the file, then run the workflow again. The run log lists the problems: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi
           exit 1
 
@@ -108,7 +108,7 @@ jobs:
         if: steps.approve.outputs.status == '0'
         run: |
           label="companion-flagged"
-          gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color D93F0B             --description "VirusTotal flags a listed mod's companion"
+          gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color D93F0B \n            --description "VirusTotal flags a listed mod's companion"
           gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title             > "$RUNNER_TEMP/existing.json"
           jq -c '.[]' "$RUNNER_TEMP/flagged.json" > "$RUNNER_TEMP/flagged.lines"
           while read -r item; do
@@ -118,6 +118,6 @@ jobs:
             title=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import companions; print(companions.issue_title(sys.argv[1], sys.argv[2]))' "$repo" "$sha")
             found=$(jq --arg t "$title" '[.[] | select(.title == $t)] | length' "$RUNNER_TEMP/existing.json")
             if [ "$found" = 0 ]; then
-              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body                 "VirusTotal flags the companion declared by \`$repo\`: \`$sha\` (download: \`$download\`). It was not approved. If it is already approved, review it and add a blocked.json entry with this hash if it should go."
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body \n              "VirusTotal flags the companion declared by \`$repo\`: \`$sha\` (download: \`$download\`). It was not approved. If it is already approved, review it and add a blocked.json entry with this hash if it should go."
             fi
           done < "$RUNNER_TEMP/flagged.lines"
