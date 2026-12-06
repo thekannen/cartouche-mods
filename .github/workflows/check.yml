@@ -7,6 +7,8 @@ on:
     paths:
       - mods.json
       - blocked.json
+      - tools/companion_summary.sh
+      - tools/test_companion_summary.py
   # On main, and by hand, only the JSON check runs: nothing counts as changed.
   push:
     branches: [main]
@@ -27,6 +29,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Test the companion summary script
+        run: python3 -m unittest tools/test_companion_summary.py
 
       - name: Check the JSON files
         id: json
