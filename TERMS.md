@@ -8,7 +8,9 @@ These terms cover Cartouche, its community mod list and the mods on it.
    their use.
 2. **Mods are third-party code.** You use them at your own risk. A mod runs
    inside Wonderdraft with the same access to your computer as Wonderdraft
-   itself. Only turn on mods from authors you trust.
+   itself. Only turn on mods from authors you trust. A companion program is a
+   separate program you choose to install. You run it at your own risk, with
+   your permissions; Cartouche never starts it.
 3. **Listing is not a promise.** Listing a mod is not endorsement,
    verification or a security review of it or of its updates. Only the
    first listed version was read before listing; later versions were not.
