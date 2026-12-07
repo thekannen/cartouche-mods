@@ -158,8 +158,8 @@ jobs:
         env:
           # A pinned release and its SHA-256 (from that release's SHA256SUMS).
           # Change both together; never point at releases/latest.
-          CARTOUCHE_VERSION: "1.0.0"
-          CARTOUCHE_SHA256: "bd2db8f8350f9adf2373f39f3a7e10a6e3f97ccf6181f9c97ae17a52ad5d9584"
+          CARTOUCHE_VERSION: "1.1.0"
+          CARTOUCHE_SHA256: "71d384b4d4c2be3111bf6ff07e92673303592b6bc6d2e884bf56660a0cd96bde"
         run: |
           curl --fail --location --silent --show-error \
             --output cartouche \
