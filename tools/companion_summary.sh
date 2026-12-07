@@ -37,7 +37,7 @@ while read -r tag hash url _; do
     echo "- VirusTotal: https://www.virustotal.com/gui/file/$hex"
   } >> "$summary"
 
-  if ! curl -fsSL --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 268435456 -o "$work/companion" "$url"; then
+  if ! curl -fsSL --proto '=https' --proto-redir '=https' --max-time 300 --max-filesize 268435456 -o "$work/companion" "$url" < /dev/null; then
     echo "- could not download the file to check it" >> "$summary"
   else
     actual="$(sha256sum "$work/companion" | cut -d' ' -f1)"
@@ -45,7 +45,7 @@ while read -r tag hash url _; do
       echo "- **HASH MISMATCH**: listed $hex, downloaded $actual" >> "$summary"
       echo "::error::companion hash mismatch for $repo: listed $hex, downloaded $actual"
       status=1
-    elif gh attestation verify "$work/companion" --repo "$repo" > "$work/gh.out" 2>&1; then
+    elif gh attestation verify "$work/companion" --repo "$repo" > "$work/gh.out" 2>&1 < /dev/null; then
       echo "- build attestation: found" >> "$summary"
     else
       echo "- build attestation: none (or could not check)" >> "$summary"

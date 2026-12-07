@@ -417,6 +417,46 @@ class Main(unittest.TestCase):
         self.assertEqual(self.run_main('{"format": 1, "approved": []}', ["extra"]), 64)
 
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class Workflows(unittest.TestCase):
+    """Text checks on the workflow files: they cannot be run here."""
+
+    def companions_yml(self):
+        return (ROOT / ".github/workflows/companions.yml").read_text(encoding="utf-8")
+
+    def test_malformed_issue_dedupes_on_open_issues_only(self):
+        text = self.companions_yml()
+        malformed = text.split("Report a malformed companions.json")[1].split("Publish companions.json")[0]
+        self.assertIn("--state open", malformed)
+        self.assertNotIn("--state all", malformed)
+        flagged = text.split("Open issues for flagged companions")[1]
+        self.assertIn("--state all", flagged)
+
+    def test_no_stray_spaces_before_redirects(self):
+        for line in self.companions_yml().splitlines():
+            self.assertNotRegex(line, r"\S {2,}>")
+
+    def test_check_workflow_runs_every_test_and_watches_the_script(self):
+        text = (ROOT / ".github/workflows/check.yml").read_text(encoding="utf-8")
+        self.assertIn("python3 -m unittest discover -s tools", text)
+        pr = text.split("pull_request:")[1].split("push:")[0]
+        for path in ("tools/companions.py", "tools/test_companions.py"):
+            self.assertIn(path, pr)
+
+    def test_check_workflow_gives_the_summary_script_no_stdin(self):
+        text = (ROOT / ".github/workflows/check.yml").read_text(encoding="utf-8")
+        line = next(l for l in text.splitlines() if "companion_summary.sh" in l and "bash" in l)
+        self.assertRegex(line, r"< */dev/null")
+
+
+class ShellScripts(unittest.TestCase):
+    def test_summary_script_has_unix_line_endings(self):
+        # a carriage return after `set -u` makes bash refuse the script on Linux
+        self.assertNotIn(b"\r", (ROOT / "tools/companion_summary.sh").read_bytes())
+
+
 class IssueTitle(unittest.TestCase):
     def test_issue_title_is_stable(self):
         self.assertEqual(

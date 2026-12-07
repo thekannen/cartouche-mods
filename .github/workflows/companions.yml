@@ -70,6 +70,7 @@ jobs:
             "$RUNNER_TEMP/data/companions.json" "$RUNNER_TEMP/flagged.json" || status=$?
           echo "status=$status" >> "$GITHUB_OUTPUT"
           # 2 means companions.json is malformed: the next step reports it.
+          # Anything else (64 usage, 1 missing secret, a crash) just fails.
           if [ "$status" != 0 ] && [ "$status" != 2 ]; then
             exit "$status"
           fi
@@ -81,8 +82,9 @@ jobs:
           label="companion-malformed"
           gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color B60205 \
             --description "companions.json failed validation"
-          # Dedupe by label and exact title, not by search.
-          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title \
+          # Dedupe by label and exact title, not by search. Only an open issue counts,
+          # so a problem that comes back after a fix opens a new one.
+          found=$(gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state open --limit 1000 --json title \
             | jq --arg t "$title" '[.[] | select(.title == $t)] | length')
           if [ "$found" = 0 ]; then
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body \
@@ -113,7 +115,7 @@ jobs:
           label="companion-flagged"
           gh label create "$label" --repo "$GITHUB_REPOSITORY" --force --color D93F0B \
             --description "VirusTotal flags a listed mod's companion"
-          gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title             > "$RUNNER_TEMP/existing.json"
+          gh issue list --repo "$GITHUB_REPOSITORY" --label "$label" --state all --limit 1000 --json title > "$RUNNER_TEMP/existing.json"
           jq -c '.[]' "$RUNNER_TEMP/flagged.json" > "$RUNNER_TEMP/flagged.lines"
           while read -r item; do
             repo=$(jq -r '.repo' <<< "$item")

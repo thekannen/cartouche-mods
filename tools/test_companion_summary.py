@@ -25,11 +25,13 @@ while [ $# -gt 0 ]; do
   case "$1" in -o) out="$2"; shift;; esac
   shift
 done
+[ -n "$STUB_READ_STDIN" ] && cat > /dev/null
 if [ -n "$STUB_CURL_FAIL" ]; then exit 22; fi
 printf 'companion program bytes' > "$out"
 """
 GH = """#!/bin/bash
 echo "gh $*" >> "$STUB_LOG"
+[ -n "$STUB_READ_STDIN" ] && cat > /dev/null
 [ -n "$STUB_GH_FAIL" ] && { echo "no attestations found"; echo second; exit 1; }
 exit 0
 """
@@ -113,6 +115,11 @@ class CompanionSummary(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.text().count("skipped"), 4)
         self.assertFalse(self.log.exists())
+
+    def test_curl_and_gh_do_not_read_the_line_loop_stdin(self):
+        other = hashlib.sha256(b"x").hexdigest()
+        r = self.run_script(LINE + "companion: sha256:" + other + " " + URL + "2" + chr(10), STUB_READ_STDIN="1")
+        self.assertIn("/file/" + other, self.text())
 
     def test_two_companion_lines_each_get_a_section(self):
         other = hashlib.sha256(b"x").hexdigest()

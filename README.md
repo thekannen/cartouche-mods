@@ -55,8 +55,8 @@ walks through it step by step.
    repository has an open-source licence and a README, and the release ZIP
    matches its `sha256`, passes Cartouche's package checks and bundles no
    programs or native libraries. They catch mistakes, not malice. If the
-   release declares a companion program, the check also posts a VirusTotal
-   report link for it (see "Companion programs" below).
+   release declares a companion program, the check also shows a VirusTotal
+   report link for it in the check's summary (see "Companion programs" below).
 5. **First review.** The mod's code at that release is read against
    [RULES.md](RULES.md) before the pull request is merged. After that, new
    releases reach users without another review; you only need a pull
@@ -85,9 +85,10 @@ mod, and never downloading or updating itself or other programs.
 2. Upload the companion's file to [VirusTotal](https://www.virustotal.com)
    before you submit. The website needs no account.
 3. Tick the companion box in the pull request's checklist. The check
-   downloads the companion, verifies its hash and posts the VirusTotal report
-   link for it. It also says whether the file has a GitHub build attestation
-   from your repository. That is information only; it is not required.
+   downloads the companion, verifies its hash and shows the VirusTotal report
+   link for it in the check's summary. It also says whether the file has a
+   GitHub build attestation from your repository. That is information only; it
+   is not required.
 
 Users get the companion only after the list has approved its hash (see below).
 Until then Cartouche installs the mod alone and says the companion is waiting.

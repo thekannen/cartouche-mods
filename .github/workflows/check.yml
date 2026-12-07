@@ -9,6 +9,8 @@ on:
       - blocked.json
       - tools/companion_summary.sh
       - tools/test_companion_summary.py
+      - tools/companions.py
+      - tools/test_companions.py
   # On main, and by hand, only the JSON check runs: nothing counts as changed.
   push:
     branches: [main]
@@ -31,7 +33,7 @@ jobs:
           fetch-depth: 0
 
       - name: Test the companion summary script
-        run: python3 -m unittest tools/test_companion_summary.py
+        run: python3 -m unittest discover -s tools
 
       - name: Check the JSON files
         id: json
@@ -181,6 +183,6 @@ jobs:
             cat check-output.txt
             echo "::endgroup::"
             # Adds to the job summary only when the release declares a companion.
-            bash tools/companion_summary.sh "$repo" check-output.txt || status=1
+            bash tools/companion_summary.sh "$repo" check-output.txt < /dev/null || status=1
           done < changed.txt
           exit $status
