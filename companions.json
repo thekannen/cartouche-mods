@@ -1,1 +1,12 @@
-{"format": 1, "approved": []}
+{
+  "format": 1,
+  "approved": [
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:137c7748a1c4e7620de4eba41f4f09becdf24b0a17f8c263e634c9be7c4c296e",
+      "date": "2026-12-07",
+      "by": "virustotal"
+    }
+  ]
+}
