@@ -18,6 +18,15 @@
       "description": "Adds Universal VTT (.dd2vtt) to Wonderdraft's Export window, with the grid scale set so maps line up in virtual tabletops.",
       "repo": "thekannen/uvtt-export",
       "listed": "2026-12-04"
+    },
+    {
+      "app": "wonderdraft",
+      "id": "worldmap-mcp",
+      "name": "Worldmap MCP",
+      "author": "thekannen",
+      "description": "The bridge for Worldmap MCP, which lets Claude, Codex and other AI assistants build world maps in your Wonderdraft. Listens on 127.0.0.1 only, with a token.",
+      "repo": "thekannen/worldmap-mcp",
+      "listed": "2026-12-06"
     }
   ]
 }
