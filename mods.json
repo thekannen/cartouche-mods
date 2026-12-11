@@ -12,6 +12,15 @@
     },
     {
       "app": "wonderdraft",
+      "id": "thin-rivers",
+      "name": "Thin Rivers",
+      "author": "thekannen",
+      "description": "Lets Wonderdraft's river tool draw rivers 1 px wide, below its usual 2 px minimum.",
+      "repo": "thekannen/thin-rivers",
+      "listed": "2026-12-11"
+    },
+    {
+      "app": "wonderdraft",
       "id": "uvtt-export",
       "name": "UVTT Export",
       "author": "thekannen",
