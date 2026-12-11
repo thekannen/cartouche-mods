@@ -7,6 +7,13 @@
       "sha256": "sha256:137c7748a1c4e7620de4eba41f4f09becdf24b0a17f8c263e634c9be7c4c296e",
       "date": "2026-12-07",
       "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:8c938c91e4918f3d7735a4baab75cbe3e3d6e653f23a5a36968a11ca9fed252a",
+      "date": "2026-12-11",
+      "by": "virustotal"
     }
   ]
 }
