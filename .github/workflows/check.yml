@@ -168,7 +168,7 @@ jobs:
           # A pinned release and its SHA-256 (from that release's SHA256SUMS).
           # Change both together; never point at releases/latest.
           CARTOUCHE_VERSION: "1.2.0"
-          CARTOUCHE_SHA256: "11b93afdeac70f36a27482b7dc364b2e46c92d9658dd875225df383e1230d661"
+          CARTOUCHE_SHA256: "db5369dc70c1e6b4ee2a7ff367693bbe315e509241880cfc31757692c1430a8b"
         run: |
           curl --fail --location --silent --show-error \
             --output cartouche \
