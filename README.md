@@ -15,6 +15,7 @@ repository, and Cartouche installs it from that repository's latest release.
 | [RULES.md](RULES.md) | what a mod must do to be listed |
 | [TERMS.md](TERMS.md) | terms for users and authors |
 | [SECURITY.md](SECURITY.md) | how to report a malicious mod privately |
+| [CHANGELOG.md](CHANGELOG.md) | changes to the format, rules and checks |
 
 Listing a mod is not endorsement, verification or a security review. Only a
 mod's first listed version is read before listing; its updates are not. Use
@@ -99,6 +100,41 @@ mod, and never downloading or updating itself or other programs.
 
 Users get the companion only after the list has approved its hash (see below).
 Until then Cartouche installs the mod alone and says the companion is waiting.
+
+## Changes for mod authors
+
+The list's format, rules and checks change rarely. Each change that can
+affect authors is a release of this repository, with notes in
+[CHANGELOG.md](CHANGELOG.md). To hear about them, watch this repository for
+releases only (**Watch → Custom → Releases**). Adding, updating or removing a
+mod's entry is not a release.
+
+Releases are numbered `MAJOR.MINOR.PATCH`:
+
+- **Patch:** wording, clarifications, and check fixes that accept and refuse
+  the same mods as before.
+- **Minor:** something new that no listed mod has to act on, such as an
+  optional field, or a new check that every listed mod already passes.
+- **Major:** something a listed mod or its entry may have to change for, such
+  as a new required field, a stricter rule or check, or a field whose meaning
+  changes. A major release is published at least 30 days before it is
+  enforced. Its notes say what to change.
+
+**Format numbers.** `mods.json` and `blocked.json` each start with
+`"format": 1`. An installed Cartouche reads them from this repository's `main`
+branch and refuses a format it doesn't know, so the format number of a file
+that exists never changes:
+
+- A new optional field keeps the format. Older Cartouche versions ignore
+  fields they don't know, as they did when `platforms` was added.
+- A change that older versions can't read goes in a new file next to the old
+  one (such as `mods.v2.json`). The old file is kept up to date for as long as
+  Cartouche versions that read it are in use.
+- `blocked.json` stays readable by every released Cartouche, because it
+  protects users.
+
+The fields of a mod's own `mod.json` (its package and its release file) belong
+to Cartouche. Changes to them come with Cartouche's releases.
 
 ## The badge
 
