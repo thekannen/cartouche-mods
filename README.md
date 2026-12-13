@@ -48,15 +48,22 @@ walks through it step by step.
    }
    ```
 
+   If your mod runs only on some systems, add `"platforms"`, the same list
+   as in its release's `mod.json`, such as `["windows"]` (any of `windows`,
+   `macos`, `linux`). Leave it out when it runs everywhere, as plain GDScript
+   does. Cartouche shows the mod on other systems but doesn't offer to
+   install it there.
+
    Tick every box in the pull request's checklist that applies. Tick the
    companion box only if your mod has a companion program.
 4. **Automated checks** run on the pull request: the JSON is valid and
-   sorted, the id is unique and matches the release's `mod.json`, the
-   repository has an open-source licence and a README, and the release ZIP
-   matches its `sha256`, passes Cartouche's package checks and bundles no
-   programs or native libraries. They catch mistakes, not malice. If the
-   release declares a companion program, the check also shows a VirusTotal
-   report link for it in the check's summary (see "Companion programs" below).
+   sorted, the id is unique, the id and any platforms match the release's
+   `mod.json`, the repository has an open-source licence and a README, and
+   the release ZIP matches its `sha256`, passes Cartouche's package checks
+   and bundles no programs or native libraries. They catch mistakes, not
+   malice. If the release declares a companion program, the check also shows
+   a VirusTotal report link for it in the check's summary (see "Companion
+   programs" below).
 5. **First review.** The mod's code at that release is read against
    [RULES.md](RULES.md) before the pull request is merged. After that, new
    releases reach users without another review; you only need a pull
