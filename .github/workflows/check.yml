@@ -48,6 +48,8 @@ jobs:
           REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
           DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
           MOD_FIELDS = ["app", "id", "name", "author", "description", "repo", "listed"]
+          MOD_OPTIONAL = ["platforms"]
+          PLATFORMS = ("windows", "macos", "linux")
           BLOCK_FIELDS = ["app", "id", "repo", "versions", "reason", "date"]
           BLOCK_OPTIONAL = ["hashes"]
           HASH = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -102,11 +104,11 @@ jobs:
 
           mods = load(open("mods.json", encoding="utf-8").read(), "mods.json", "mods")
           blocked = load(open("blocked.json", encoding="utf-8").read(), "blocked.json", "blocked")
-          check_entries("mods.json", mods, MOD_FIELDS)
+          check_entries("mods.json", mods, MOD_FIELDS, MOD_OPTIONAL)
           check_entries("blocked.json", blocked, BLOCK_FIELDS, BLOCK_OPTIONAL)
 
           for i, e in enumerate(mods):
-              if not isinstance(e, dict) or set(e) != set(MOD_FIELDS):
+              if not fields_ok(e, MOD_FIELDS, MOD_OPTIONAL):
                   continue
               where = f"mods.json entry {i + 1} ({e.get('id')})"
               for f in ("name", "author", "description"):
@@ -116,6 +118,12 @@ jobs:
                   problems.append(f"{where}: repo must be owner/name on GitHub")
               if not isinstance(e["listed"], str) or not DATE.match(e["listed"]):
                   problems.append(f"{where}: listed must be a YYYY-MM-DD date")
+              if "platforms" in e:
+                  p = e["platforms"]
+                  if not (isinstance(p, list) and p and all(x in PLATFORMS for x in p)
+                          and len(set(p)) == len(p)):
+                      problems.append(f"{where}: platforms, when present, must list each of "
+                                      f"{', '.join(PLATFORMS)} at most once (leave it out for every system)")
 
           for i, e in enumerate(blocked):
               if not fields_ok(e, BLOCK_FIELDS, BLOCK_OPTIONAL):
@@ -147,7 +155,8 @@ jobs:
           changed = [e for e in mods if before.get((e["app"], e["id"])) != e]
           with open("changed.txt", "w", encoding="utf-8") as out:
               for e in changed:
-                  out.write(f"{e['repo']} {e['id']}\n")
+                  # Platforms were checked above; "-" stands for none.
+                  out.write(f"{e['repo']} {e['id']} {','.join(e.get('platforms', [])) or '-'}\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"changed={len(changed)}\n")
           print(f"JSON ok; {len(changed)} added or changed entries to check")
@@ -158,8 +167,8 @@ jobs:
         env:
           # A pinned release and its SHA-256 (from that release's SHA256SUMS).
           # Change both together; never point at releases/latest.
-          CARTOUCHE_VERSION: "1.1.0"
-          CARTOUCHE_SHA256: "71d384b4d4c2be3111bf6ff07e92673303592b6bc6d2e884bf56660a0cd96bde"
+          CARTOUCHE_VERSION: "1.2.0"
+          CARTOUCHE_SHA256: "db5369dc70c1e6b4ee2a7ff367693bbe315e509241880cfc31757692c1430a8b"
         run: |
           curl --fail --location --silent --show-error \
             --output cartouche \
@@ -176,10 +185,13 @@ jobs:
         run: |
           status=0
           # repo and id were checked against strict patterns in the step above.
-          while read -r repo id; do
+          while read -r repo id platforms; do
             echo "::group::$id ($repo)"
             # Capture to a file (no pipe, so the exit status is cartouche's own).
-            ./cartouche check-listing "$repo" --id "$id" > check-output.txt 2>&1 || status=1
+            args=(--id "$id")
+            # The entry's platforms must match the release's mod.json.
+            [ "$platforms" != "-" ] && args+=(--platforms "$platforms")
+            ./cartouche check-listing "$repo" "${args[@]}" > check-output.txt 2>&1 || status=1
             cat check-output.txt
             echo "::endgroup::"
             # Adds to the job summary only when the release declares a companion.
