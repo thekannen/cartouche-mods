@@ -1,7 +1,9 @@
 """Approves companion programs for companions.json, on the `companions` branch.
 
-Run hourly by .github/workflows/companions.yml. For each listed mod, read the
-`companion` block of its latest release's mod.json, look the hash up on
+Run hourly by .github/workflows/companions.yml. For each listed mod, read
+every companion build its latest release's mod.json declares (the
+`companion` object and each object in the `companions` list, one build per
+platform from Cartouche 1.2.1), look each hash up on
 VirusTotal, and approve it (`by: "virustotal"`) only when VirusTotal knows the
 file and no engine calls it malicious or suspicious. An unknown hash waits for
 the next run; a flagged one is reported (the workflow opens an issue) and never
@@ -70,17 +72,42 @@ def load_json(text):
     return doc
 
 
-def latest_companion(repo, fetch):
-    """The `companion` block of the repo's latest release mod.json, as
-    {"repo", "sha256": "sha256:<lowercase hex>", "download"}; None if absent.
-    `fetch(url)` returns the body bytes, or None when it can't be read."""
+def latest_companions(repo, fetch):
+    """Every companion build of the repo's latest release mod.json: the
+    `companion` object, then each object in the `companions` list, each as
+    {"repo", "sha256": "sha256:<lowercase hex>", "download"}. A malformed
+    build is left out without losing the others; a hash appears once.
+    [] when there is none. `fetch(url)` returns the body bytes, or None when
+    it can't be read."""
     body = fetch(f"https://github.com/{repo}/releases/latest/download/mod.json")
     if body is None:
-        return None
+        return []
     try:
-        block = load_json(body).get("companion")
+        doc = load_json(body)
+        blocks = [doc.get("companion")]
+        listed = doc.get("companions")
     except Exception:  # bad JSON, absurd nesting, a non-object: no companion
-        return None
+        return []
+    if isinstance(listed, list):
+        blocks.extend(listed)
+    found, seen = [], set()
+    for block in blocks:
+        build = _build(repo, block)
+        if build is not None and build["sha256"] not in seen:
+            seen.add(build["sha256"])
+            found.append(build)
+    return found
+
+
+def latest_companion(repo, fetch):
+    """The first of `latest_companions`, or None."""
+    found = latest_companions(repo, fetch)
+    return found[0] if found else None
+
+
+def _build(repo, block):
+    """One companion object as {"repo", "sha256", "download"}, or None when
+    it is malformed."""
     if not isinstance(block, dict):
         return None
     sha, download = block.get("sha256"), block.get("download")
@@ -174,9 +201,9 @@ def run(mods, approved, blocked, fetch, lookup, today):
     for mod in mods:
         if mod.get("app", APP) != APP:
             continue
-        found = latest_companion(mod["repo"], fetch)
-        if found is not None and found["sha256"] not in blocked_hashes:
-            found_all.append(found)
+        for found in latest_companions(mod["repo"], fetch):
+            if found["sha256"] not in blocked_hashes:
+                found_all.append(found)
     found_all.sort(key=lambda f: (f["repo"], f["sha256"]) in known)  # stable
     verdicts, flagged, out_of_quota = {}, [], False
     for found in found_all:

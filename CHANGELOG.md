@@ -5,6 +5,20 @@ Adding, updating or removing a mod is not listed here. How versions are
 numbered, and how a breaking change is handled, is in the README under
 "Changes for mod authors".
 
+## 1.1.0 (unreleased)
+
+- **One companion build per platform.** A release's `mod.json` may also
+  list builds in `companions`, an array of the same objects as `companion`,
+  one per `platform` (`windows-x64`, `linux-x64`, `macos-arm64`,
+  `macos-x64`, `macos-universal`). The hourly job approves every build's
+  hash on its own; a build in both `companion` and `companions` counts
+  once. Cartouche 1.2.1 and later offer the build for the user's computer;
+  1.2.0 reads only `companion`, so keep one build there for its users.
+  Nothing changes for listed mods.
+- **Pending:** the pull-request check still runs Cartouche 1.2.0's
+  `check-listing`, which checks only `companion`. It moves to 1.2.1, which
+  checks every build, once 1.2.1 is published.
+
 ## 1.0.0 (2026-12-13)
 
 The first numbered release. It describes the list as it already is; nothing
