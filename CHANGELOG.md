@@ -5,7 +5,7 @@ Adding, updating or removing a mod is not listed here. How versions are
 numbered, and how a breaking change is handled, is in the README under
 "Changes for mod authors".
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-13)
 
 - **One companion build per platform.** A release's `mod.json` may also
   list builds in `companions`, an array of the same objects as `companion`,
