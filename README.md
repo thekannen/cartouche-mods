@@ -101,6 +101,13 @@ mod, and never downloading or updating itself or other programs.
 Users get the companion only after the list has approved its hash (see below).
 Until then Cartouche installs the mod alone and says the companion is waiting.
 
+**One build per platform.** To offer builds for more than one system, list
+them in `companions`, an array of the same objects, one per `platform`
+(`windows-x64`, `linux-x64`, `macos-arm64`, `macos-x64` or
+`macos-universal`). Cartouche 1.2.1 and later offer the build for the
+user's computer. Cartouche 1.2.0 reads only `companion`, so keep one build
+there too; the list approves each hash once.
+
 ## Changes for mod authors
 
 The list's format, rules and checks change rarely. Each change that can
@@ -194,8 +201,10 @@ exist, so the real mod is not blocked by name:
 ## Companion programs (maintainers)
 
 A scheduled job (`.github/workflows/companions.yml`) runs every hour. For each
-listed mod it reads the latest release's `mod.json` and looks the companion up
-on VirusTotal **by its SHA-256 only**. It never uploads a file.
+listed mod it reads the latest release's `mod.json` and looks each companion
+build up (`companion` and every entry in `companions`) on VirusTotal **by its
+SHA-256 only**. Each build is approved or flagged on its own. It never uploads
+a file.
 
 - **Approved.** If VirusTotal has scanned the hash and no engine flags it
   (malicious or suspicious), the job adds an entry to `companions.json` on the

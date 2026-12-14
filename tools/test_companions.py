@@ -129,6 +129,78 @@ class LatestCompanion(unittest.TestCase):
         self.assertEqual(got["download"], url)
 
 
+HEX_C = "c" * 64
+SHA_C = "sha256:" + HEX_C
+
+
+def build(hex_sha, platform, name):
+    return {
+        "download": f"https://github.com/{REPO}/releases/download/v1/{name}",
+        "sha256": hex_sha,
+        "platform": platform,
+    }
+
+
+def builds_json(companion=None, companions=None):
+    doc = {"id": "worldmap-mcp"}
+    if companion is not None:
+        doc["companion"] = companion
+    if companions is not None:
+        doc["companions"] = companions
+    return json.dumps(doc).encode()
+
+
+WIN = build(HEX_A, "windows-x64", "win.zip")
+MAC = build(HEX_B, "macos-arm64", "mac.zip")
+
+
+class LatestCompanions(unittest.TestCase):
+    def hashes(self, body):
+        return [f["sha256"] for f in companions.latest_companions(REPO, fetch_for(body))]
+
+    def test_only_companion_is_one_build(self):
+        self.assertEqual(self.hashes(builds_json(companion=WIN)), [SHA_A])
+
+    def test_only_companions_gives_every_build(self):
+        self.assertEqual(self.hashes(builds_json(companions=[WIN, MAC])), [SHA_A, SHA_B])
+
+    def test_a_build_in_both_counts_once(self):
+        # Worldmap MCP keeps its Windows build in `companion` for Cartouche 1.2.0.
+        self.assertEqual(self.hashes(builds_json(companion=WIN, companions=[WIN, MAC])), [SHA_A, SHA_B])
+
+    def test_a_malformed_build_does_not_lose_the_others(self):
+        bad = build("abc", "linux-x64", "linux.zip")
+        self.assertEqual(
+            self.hashes(builds_json(companion=WIN, companions=[bad, "x", None, MAC])), [SHA_A, SHA_B]
+        )
+
+    def test_companions_not_a_list_is_ignored(self):
+        self.assertEqual(self.hashes(builds_json(companion=WIN, companions={"0": MAC})), [SHA_A])
+        self.assertEqual(self.hashes(builds_json(companions=MAC)), [])
+
+    def test_nothing_readable_is_empty(self):
+        self.assertEqual(companions.latest_companions(REPO, lambda u: None), [])
+        self.assertEqual(companions.latest_companions(REPO, lambda u: b"[1]"), [])
+
+    def test_every_build_is_approved_and_flagged_alone(self):
+        body = builds_json(companion=WIN, companions=[WIN, MAC, build(HEX_C, "linux-x64", "l.zip")])
+        lookup = lookup_with({SHA_A: CLEAN, SHA_B: CLEAN, SHA_C: FLAGGED})
+        doc, flagged = companions.run(MODS, EMPTY, NO_BLOCKS, fetch_for(body), lookup, TODAY)
+        self.assertEqual([e["sha256"] for e in doc["approved"]], [SHA_A, SHA_B])
+        self.assertEqual([f["sha256"] for f in flagged], [SHA_C])
+        self.assertEqual(sorted(lookup.calls), [SHA_A, SHA_B, SHA_C])
+        self.assertEqual(companions.validate(doc), [])
+
+    def test_a_blocked_build_is_skipped_alone(self):
+        blocked = {"format": 1, "blocked": [{"hashes": [SHA_B]}]}
+        lookup = lookup_with({SHA_A: CLEAN, SHA_B: CLEAN})
+        doc, _ = companions.run(
+            MODS, EMPTY, blocked, fetch_for(builds_json(companions=[WIN, MAC])), lookup, TODAY
+        )
+        self.assertEqual([e["sha256"] for e in doc["approved"]], [SHA_A])
+        self.assertEqual(lookup.calls, [SHA_A])
+
+
 class Verdict(unittest.TestCase):
     def test_unknown_flagged_clean(self):
         self.assertEqual(companions.verdict(None), "unknown")
