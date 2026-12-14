@@ -14,6 +14,20 @@
       "sha256": "sha256:8c938c91e4918f3d7735a4baab75cbe3e3d6e653f23a5a36968a11ca9fed252a",
       "date": "2026-12-11",
       "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:72826edcc9603de8426b612e7fc5a92e24c00e9730a702a2d2e23cb4fe380ab0",
+      "date": "2026-12-14",
+      "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:56d7bdf22dd05fe14297ea6ed47791da1b87b7924f8c4b89ae63befdb6e2dd13",
+      "date": "2026-12-14",
+      "by": "virustotal"
     }
   ]
 }
