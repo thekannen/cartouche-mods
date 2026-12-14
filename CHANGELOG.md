@@ -15,9 +15,10 @@ numbered, and how a breaking change is handled, is in the README under
   once. Cartouche 1.2.1 and later offer the build for the user's computer;
   1.2.0 reads only `companion`, so keep one build there for its users.
   Nothing changes for listed mods.
-- **Pending:** the pull-request check still runs Cartouche 1.2.0's
-  `check-listing`, which checks only `companion`. It moves to 1.2.1, which
-  checks every build, once 1.2.1 is published.
+- **The pull-request check runs Cartouche 1.2.1's `check-listing`**
+  (was 1.2.0), which checks every build in `companion` and `companions` and
+  prints a `companion:` line for each; each gets its VirusTotal link in the
+  check's summary. Every listed mod passes it as before.
 
 ## 1.0.0 (2026-12-13)
 
