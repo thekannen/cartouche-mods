@@ -12,6 +12,15 @@
     },
     {
       "app": "wonderdraft",
+      "id": "symbols",
+      "name": "Symbols",
+      "author": "thekannen",
+      "description": "Keeps trees and mountains on land while you paint them with Wonderdraft's brushes.",
+      "repo": "thekannen/symbols",
+      "listed": "2026-12-22"
+    },
+    {
+      "app": "wonderdraft",
       "id": "thin-rivers",
       "name": "Thin Rivers",
       "author": "thekannen",
