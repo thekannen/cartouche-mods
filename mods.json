@@ -15,7 +15,7 @@
       "id": "hex-crawl",
       "name": "Hex Crawl",
       "author": "thekannen",
-      "description": "Numbers the hexes or squares of your map's grid, on screen and in exported images.",
+      "description": "Numbers the hexes or squares of your map's grid, and exports player maps that show only the explored ones.",
       "repo": "thekannen/hex-crawl",
       "listed": "2026-12-23"
     },
