@@ -12,6 +12,15 @@
     },
     {
       "app": "wonderdraft",
+      "id": "hex-crawl",
+      "name": "Hex Crawl",
+      "author": "thekannen",
+      "description": "Numbers the hexes or squares of your map's grid, on screen and in exported images.",
+      "repo": "thekannen/hex-crawl",
+      "listed": "2026-12-23"
+    },
+    {
+      "app": "wonderdraft",
       "id": "symbols",
       "name": "Symbols",
       "author": "thekannen",
