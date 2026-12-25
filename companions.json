@@ -84,6 +84,34 @@
       "sha256": "sha256:e16896b5f6c9131f29c37e833cd7cc098f15bdc3a90d4f40167802674f21e5dd",
       "date": "2026-12-25",
       "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:4804f6d6f93b03033a7d14544ec0899b9dba079391674947d236d9445d5c8ed9",
+      "date": "2026-12-25",
+      "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:0a7bcc2f7859bb1438128d6cb93d72944db4abcd26ec4851d0a02498478b7279",
+      "date": "2026-12-25",
+      "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:8451e82fadda65c9d570e85ff54a327c4f81d91c8892dd2c12acbcccb7035367",
+      "date": "2026-12-25",
+      "by": "virustotal"
+    },
+    {
+      "app": "wonderdraft",
+      "repo": "thekannen/worldmap-mcp",
+      "sha256": "sha256:efb4b7dde473e11cfb57345c621c6545daccb9939b586163c9580a740225f83e",
+      "date": "2026-12-25",
+      "by": "virustotal"
     }
   ]
 }
